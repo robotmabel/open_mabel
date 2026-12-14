@@ -32,7 +32,7 @@ sheet_metal/  Sheet-metal flat patterns (DXF, mm) + previews + parts.csv
 
 Seven custom sheet-metal parts (eight pieces) make up the base and torso structure. Upload each part's
 DXF flat pattern from [`sheet_metal/dxf/`](sheet_metal/) to a laser-cut sheet-metal service (the quotes below are online
-instant quotes; 1.02 is quoted in 5052-H32 aluminium, 0.080 in / 2.0 mm) and select the operations
+instant quotes for stainless steel, 304 series; see the CAD for part thicknesses) and select the operations
 listed. Prices are USD per piece at each order quantity; the last column is the cost for one robot.
 
 | Ref | Part | Operations | Qty | @1 | @2 | @10 | @50 | @100 | @1000 | Per robot (qty 1) |

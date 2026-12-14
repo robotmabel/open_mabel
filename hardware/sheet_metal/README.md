@@ -37,12 +37,19 @@ parts.csv   ref, part, file, qty, flat size, bends, operations
 
 ## Material
 
-**5052-H32 aluminium, 0.080 in (2.0 mm)** — the material and gauge the reference quotes were made in.
+**Stainless steel (304 series)** — the material the reference quotes were made in. Please see the CAD for part thicknesses.
 
-> **Check 1.03 before ordering.** In the full assembly
-> ([`../cad/`](../cad/)) the folded base upper (445 × 445 mm, ~62 mm flanges) has a volume that
-> implies a sheet of ~3.2 mm (0.125 in) against this flat pattern, not 2.0 mm. Confirm the gauge
-> against the STEP; it is the load-carrying tray, so if in doubt order it at 0.125 in.
+Thickness by part, from the CAD:
+
+| Ref | Part | Thickness |
+|---|---|---|
+| 1.02 | Base sheet metal, lower | 3.2 mm |
+| 1.03 | Base sheet metal, upper | 6.0 mm |
+| 2.02 | Lift-to-torso adapter | 3.2 mm |
+| 2.03 | Torso output plate | 6.3 mm |
+| 2.04 | Body bottom plate | 3.2 mm |
+| 2.05 | Arm mounting plate | 3.2 mm |
+| 2.06 | Neck mounting plate | 3.2 mm |
 
 ## How to order
 
