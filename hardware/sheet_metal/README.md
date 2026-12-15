@@ -37,12 +37,19 @@ parts.csv   ref, part, file, qty, flat size, bends, operations
 
 ## Material
 
-**5052-H32 aluminium, 0.080 in (2.0 mm)** — the material and gauge the reference quotes were made in.
+The reference quotes used **5052-H32 aluminium, 0.080 in (2.0 mm)**. That quoted gauge does not reflect the CAD measurements below.
 
-> **Check 1.03 before ordering.** In the full assembly
-> ([`../cad/`](../cad/)) the folded base upper (445 × 445 mm, ~62 mm flanges) has a volume that
-> implies a sheet of ~3.2 mm (0.125 in) against this flat pattern, not 2.0 mm. Confirm the gauge
-> against the STEP; it is the load-carrying tray, so if in doubt order it at 0.125 in.
+CAD thicknesses below were measured between opposite planar faces. The lower base manufacturing specification is distinct from the current CAD model.
+
+| Ref | Part | Thickness | Basis / status |
+| --- | --- | --- | --- |
+| 1.02 | Base sheet metal, lower | 1/8 in (3.175 mm) manufacturing specification | The base_manufacture body_plate model measures 6.00 mm; the model has not been changed to the specified thickness. No DXF is published here. |
+| 1.03 | Base sheet metal, upper | 3.20 mm | Measured in base_plate. |
+| 2.02 | Lift-to-torso adapter | 3.20 mm | Measured in torso_link. |
+| 2.03 | Torso output plate | 6.30 mm | Measured on body_rotor_plate in the saved body_link assembly. The exact DXF-to-model revision linkage has not been independently verified. |
+| 2.04 | Body bottom plate | 3.20 mm | Measured on body_structure in the saved body_link assembly; a geometric match to the preview. Validate dimensions and revision. |
+| 2.05 | Arm mounting plate | 3.20 mm | Measured in arm_mounting_plate. |
+| 2.06 | Neck mounting plate | 3.20 mm | Measured in neck_plate. |
 
 ## How to order
 
@@ -65,11 +72,9 @@ parts.csv   ref, part, file, qty, flat size, bends, operations
    fabricator; *tapping* = threaded holes cut there; *dimple forming* = a shallow raised boss for
    fastener clearance.
 
-## 1.02 — base sheet metal, lower (missing)
+## 1.02 — base sheet metal, lower (DXF not published)
 
-The flat, laser-cut-only lower base plate has not been published yet: no DXF of the quoted part
-has been located, and it is not a separate body in the published assembly. Until it is added,
-model it from the REV MAXSwerve module footprint and the base upper (1.03) bolt pattern.
+A lower base plate was identified as body_plate in the Fusion base_manufacture design. The model measures 6.00 mm, while the requested manufacturing thickness is 1/8 in (3.175 mm). The model has not been changed to that specification, and no DXF is published here. Verify the geometry and export a matching DXF before ordering.
 
 ## Provenance
 
