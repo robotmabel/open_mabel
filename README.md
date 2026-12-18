@@ -223,9 +223,11 @@ uv run train Mjlab-Lift-Cube-Mabel-WholeBody --env.scene.num-envs 4096   # whole
    [OpenArm](https://github.com/enactic/openarm_hardware), hands from the
    [ORCA Hand](https://github.com/orcahand/orcahand_hardware), three REV MAXSwerve modules,
    and the lift column — see [`hardware/README.md`](hardware/README.md).
-3. **Make the MABEL parts.** Unzip `hardware/cad/MABEL_full_assembly.step.zip` and print or
-   machine the custom parts from the full-robot STEP assembly. The seven sheet-metal parts, their
-   operations and volume quotes are listed in [`hardware/README.md`](hardware/README.md#sheet-metal-fabrication).
+3. **Make the MABEL parts.** Download the [full robot](hardware/cad/MABEL_full_assembly.step.zip)
+   or the [updated v4 upper assembly](hardware/cad/assembly_v4_upper.step.zip). Both are zipped STEP files.
+   Use the [flat patterns and stock thicknesses](hardware/sheet_metal/) for the seven sheet-metal parts.
+   Check the adapter revision before ordering. [Fabrication quotes](hardware/README.md#sheet-metal-fabrication)
+   are historical prices.
 4. **Fabricate the base carrier board.** Zip `electrical/Motherboard/fab/` and order it from
    any 2-layer PCB service; parts are in `electrical/exports/Motherboard_schematic.pdf`.
    See [`electrical/README.md`](electrical/README.md).

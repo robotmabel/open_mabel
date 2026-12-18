@@ -4,7 +4,7 @@
 
 ```text
 bom/    Bill of materials + build guide (MABEL_Build_Guide.pdf, mabel_bom.pdf, data/*.csv)
-cad/    Full-robot assembly, STEP (zipped)
+cad/    Full robot and v4 upper assembly, STEP (zipped)
 sheet_metal/  Sheet-metal flat patterns (DXF, mm) + previews + parts.csv
 ```
 
@@ -13,9 +13,11 @@ sheet_metal/  Sheet-metal flat patterns (DXF, mm) + previews + parts.csv
 1. **Order parts** from [`bom/MABEL_Build_Guide.pdf`](bom/MABEL_Build_Guide.pdf) — vendor links and
    the three reference builds (Essential / Recommended / Maximum). `bom/data/core.csv` is the
    source of truth; regenerate the PDFs and figures with `cd bom && python3 tools/build_bom.py`.
-2. **Open the CAD**: `unzip cad/MABEL_full_assembly.step.zip` and import the STEP into any CAD tool
-   (Fusion, SolidWorks, Onshape, FreeCAD). Print or machine the custom parts from it; the sheet-metal parts and their quotes are in
-   [Sheet-metal fabrication](#sheet-metal-fabrication) below.
+2. **Open the CAD.** Unzip the [full robot](cad/MABEL_full_assembly.step.zip) for the original
+   complete build. For the updated lift, torso, arms, hands and head, use the
+   [v4 upper assembly](cad/assembly_v4_upper.step.zip) exported on 2026-12-12. Import the STEP
+   into your CAD software. The two assemblies are separate snapshots. Check the
+   [adapter and body plate revisions](sheet_metal/#revision-checks) before cutting.
 3. **Build the upstream sub-assemblies** as published:
 
    | Sub-assembly | Source |
@@ -30,10 +32,14 @@ sheet_metal/  Sheet-metal flat patterns (DXF, mm) + previews + parts.csv
 
 ## Sheet-metal fabrication
 
-Seven custom sheet-metal parts (eight pieces) make up the base and torso structure. Upload each part's
-DXF flat pattern from [`sheet_metal/dxf/`](sheet_metal/) to a laser-cut sheet-metal service (the quotes below are online
-instant quotes; 1.02 is quoted in 5052-H32 aluminium, 0.080 in / 2.0 mm) and select the operations
-listed. Prices are USD per piece at each order quantity; the last column is the cost for one robot.
+The reference build uses seven designs and eight pieces, including two arm plates.
+Use the [DXF files and thickness table](sheet_metal/) or [parts.csv](sheet_metal/parts.csv)
+to select stock. For the v4 upper assembly, substitute the [66 mm web adapter](sheet_metal/v4/)
+for the original 110 mm web adapter. Order one adapter in total.
+
+The historical quotes below used 0.080 in aluminium. Requote each part for the listed
+stock thickness, operations and chosen revision. Prices are USD per piece at each order
+quantity. The last column gives the cost for one robot at the original quoted gauge.
 
 | Ref | Part | Operations | Qty | @1 | @2 | @10 | @50 | @100 | @1000 | Per robot (qty 1) |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
