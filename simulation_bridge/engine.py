@@ -27,7 +27,7 @@ Commands IN (thread-safe, from the RPC server / DDS layer):
                              compliance/impedance) → qfrc_applied; stale → 0
   set_wrench({body: [6]})    external Cartesian pushes → xfrc_applied;
                              stale → 0
-  set_estop(bool)            zero base drive instantly (targets hold)
+  set_estop(bool)            discard base twist; release needs a new twist (servos hold)
   set_group_torque(group, on) torque_enable analog: while OFF the group's
                              servo targets track the live joint positions, so
                              the limb yields instead of holding
@@ -185,12 +185,17 @@ class SimWorld:
         vy = max(-vmax, min(vmax, float(vy)))
         wz = max(-wmax, min(wmax, float(wz)))
         with self.cmd.lock:
+            if self.cmd.estop:
+                return  # never queue motion for the next release
             self.cmd.twist = (vx, vy, wz)
             self.cmd.twist_t = time.time()
 
     def set_estop(self, active):
         with self.cmd.lock:
             self.cmd.estop = bool(active)
+            if self.cmd.estop:
+                self.cmd.twist = (0.0, 0.0, 0.0)
+                self.cmd.twist_t = 0.0
 
     def set_targets(self, targets):
         with self.cmd.lock:
@@ -393,7 +398,11 @@ class SimWorld:
         with self.cmd.lock:
             vx, vy, wz = self.cmd.twist
             fresh_twist = (now - self.cmd.twist_t) < CFG.CMD_TIMEOUT
-            estop = self.cmd.estop
+            # Commit wheel targets in the same critical section as the stop
+            # check, so a concurrent stop/clear cannot resurrect this sample.
+            if self.cmd.estop or not fresh_twist:
+                vx = vy = wz = 0.0
+            _swerve.swerve_ik(vx, vy, wz, d)
             targets = {n: self.cmd.targets[n] for n in self.cmd.targets_dirty}
             self.cmd.targets_dirty.clear()
             effort = dict(self.cmd.effort) \
@@ -401,11 +410,6 @@ class SimWorld:
             wrench = dict(self.cmd.wrench) \
                 if (now - self.cmd.wrench_t) < CFG.WRENCH_TIMEOUT else {}
             torque_off = set(self.cmd.torque_off)
-
-        # base: deadman + estop → zero (steer holds, drive stops)
-        if estop or not fresh_twist:
-            vx = vy = wz = 0.0
-        _swerve.swerve_ik(vx, vy, wz, d)
 
         # servo targets (latched writes only when they change)
         for n, v in targets.items():

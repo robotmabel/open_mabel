@@ -170,3 +170,30 @@ def test_realtime_rate(world):
     realtime_hz = 1.0 / w.model.opt.timestep       # 500 Hz at dt=2 ms
     assert s["rateHz"] >= 0.6 * realtime_hz, \
         f"physics too slow: {s['rateHz']} Hz vs {realtime_hz} Hz real-time"
+
+
+@pytest.mark.parametrize('when', ['before', 'during'])
+def test_estop_release_never_replays_twist(world, when):
+    """Clearing stop alone is not a motion command, even inside the watchdog."""
+    w, cli = world
+    cli.call('reset')
+    time.sleep(0.3)
+    try:
+        if when == 'before':
+            cli.call('set_twist', vx=0.4, vy=-0.1, wz=0.2)
+        cli.call('set_estop', active=True)
+        if when == 'during':
+            cli.call('set_twist', vx=0.4, vy=-0.1, wz=0.2)
+        cli.call('set_estop', active=False)
+        s = cli.call('state')
+        assert not s['estop']
+        assert s['cmd']['twist'] == [0, 0, 0]
+        time.sleep(0.1)
+        assert all(w.data.actuator(k + ' Drive').ctrl[0] == 0 for k in ('FL','FR','B'))
+        # A fresh command is accepted. Repeated clear messages must not stop it.
+        cli.call('set_twist', vx=0.2)
+        cli.call('set_estop', active=False)
+        assert cli.call('state')['cmd']['twist'] == [0.2, 0, 0]
+    finally:
+        cli.call('set_twist')
+        cli.call('set_estop', active=False)
