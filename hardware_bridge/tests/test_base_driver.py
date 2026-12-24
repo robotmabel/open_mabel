@@ -137,3 +137,60 @@ def test_flaky_link_drops_client_instead_of_hammering():
     assert any("dropping the client" in m for m in logs), logs
     # and it did NOT emit a log line per failure (rate-limited)
     assert sum("setCommand failed" in m for m in logs) <= 2, logs
+
+
+@pytest.mark.parametrize('stage', ['inverse_kinematics', 'apply_calibration'])
+def test_estop_release_rejects_inflight_twist(base, fake, monkeypatch, stage):
+    """Suspend one real driver calculation across a stop/clear on another thread."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event, current_thread, main_thread
+    from mabel_hw.drivers import base_ik
+
+    assert _wait(lambda: base.joint_state() is not None)
+    base.cmd_timeout = 10.0  # exclude the watchdog as the reason for a zero
+    base.apply_host_calib = stage == 'apply_calibration'
+    started, resume = Event(), Event()
+    original = getattr(base_ik, stage)
+    # Keep every outbound packet, including any nonzero pulse between ticks.
+    sent = []
+    transmit = base.sw.setCommand
+
+    def record(drive, steer):
+        sent.append(tuple(map(float, drive)))
+        return transmit(drive, steer)
+
+    monkeypatch.setattr(base.sw, 'setCommand', record)
+
+    def paused(*args):
+        result = original(*args)
+        if current_thread() is not main_thread():
+            started.set()
+            assert resume.wait(3), 'stop blocked behind the command calculation'
+        return result
+
+    def send():
+        base.set_twist(0.4, 0, 0)
+        base.tick()
+
+    monkeypatch.setattr(base_ik, stage, paused)
+    with ThreadPoolExecutor(1) as pool:
+        pending = pool.submit(send)
+        try:
+            assert started.wait(2)
+            base.set_estop(True)
+            base.tick()
+            assert _wait(lambda: fake.cmd_count >= 1)
+            base.set_estop(False)
+            base.tick()
+            assert _wait(lambda: fake.cmd_count >= 2)
+            assert max(map(abs, fake.drive)) == 0
+        finally:
+            resume.set()
+        pending.result(timeout=2)
+    base.tick()  # also catch a stale target retained until the next periodic tick
+    assert _wait(lambda: fake.cmd_count >= len(sent))
+    assert all(max(map(abs, packet)) == 0 for packet in sent), sent
+    assert max(map(abs, fake.drive)) == 0, fake.drive
+    base.set_twist(0.2, 0, 0)
+    base.tick()
+    assert _wait(lambda: abs(abs(fake.drive[0]) - 0.2) < 1e-5)

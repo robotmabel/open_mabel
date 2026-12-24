@@ -19,6 +19,7 @@ Safety / liveness (see maxswerve_host.swerve docstring):
   * ``close`` stops the link; the Teensy disables within ~150 ms (firmware fail-safe).
 """
 
+import threading
 import time
 
 import numpy as np
@@ -55,6 +56,9 @@ class SwerveBase:
         # latched setpoint (tick re-sends it to feed the Teensy watchdog)
         self._drive = np.zeros(3)
         self._steer = np.zeros(3)       # prev_steer: held when a module speed ~0
+        self._cmd_lock = threading.Lock()
+        self._tx_lock = threading.Lock()
+        self._stop_epoch = 0  # invalidate work spanning even a brief stop/clear
         self._estop = False
         self._last_cmd_t = None
         self.sw = None
@@ -115,36 +119,52 @@ class SwerveBase:
         reconciliation (the 180-deg yaw flip) is the caller's job, so the base stays
         in the one canonical frame the validated path uses.
         """
-        self._last_cmd_t = time.monotonic()
-        if self._estop:
-            self._drive = np.zeros(3)
-            return
-        drive, steer = base_ik.inverse_kinematics(float(vx), float(vy), float(wz),
-                                                   self._steer)
-        self._drive = drive
-        self._steer = steer
+        with self._cmd_lock:
+            if self._estop:
+                return
+            epoch, prev = self._stop_epoch, self._steer
+            received = time.monotonic()
+        # Do not delay a stop behind IK. Only commit a still-valid calculation.
+        drive, steer = base_ik.inverse_kinematics(float(vx), float(vy), float(wz), prev)
+        with self._cmd_lock:
+            if epoch != self._stop_epoch:
+                return
+            self._drive, self._steer = drive, steer
+            self._last_cmd_t = received
 
     def set_estop(self, on: bool):
-        self._estop = bool(on)
-        if self._estop:
-            self._drive = np.zeros(3)
+        """Invalidate pre-stop commands. Clearing never restores motion."""
+        with self._cmd_lock:
+            self._estop = bool(on)
+            if self._estop:
+                self._stop_epoch += 1
+                self._drive = np.zeros(3)
+                self._last_cmd_t = None
 
     # ---- fixed-rate streamer (call at ~50 Hz) -------------------------------
     def tick(self):
         """Re-send the latched setpoint, zeroing drive on e-stop / stale command."""
         if self.sw is None:
             return
-        stale = (self._last_cmd_t is None or
-                 time.monotonic() - self._last_cmd_t > self.cmd_timeout)
-        drive = np.zeros(3) if (self._estop or stale) else self._drive * self.drive_gain
-        steer = self._steer
+        with self._cmd_lock:
+            epoch = self._stop_epoch
+            stale = (self._last_cmd_t is None or
+                     time.monotonic() - self._last_cmd_t > self.cmd_timeout)
+            drive = np.zeros(3) if (self._estop or stale) else self._drive * self.drive_gain
+            steer = self._steer
         if self.apply_host_calib:
             # Host-side per-module steer-zero + drive-polarity, EXACTLY as
             # ps5_teleop.apply_calibrated. The bridge owns calibration.
             drive, steer = base_ik.apply_calibration(drive, steer)
         try:
-            self.sw.setCommand(np.asarray(drive, dtype=float),
-                               np.asarray(steer, dtype=float))
+            # Serialize the final check + send against other ticks. Stop can
+            # still invalidate pending work without taking the transport lock.
+            with self._tx_lock:
+                with self._cmd_lock:
+                    if epoch != self._stop_epoch:
+                        return
+                self.sw.setCommand(np.asarray(drive, dtype=float),
+                                   np.asarray(steer, dtype=float))
             self._cmd_fail = 0
         except Exception as e:                          # pragma: no cover
             # A FLAKY base link (Teensy reachable at connect, then setCommand times
